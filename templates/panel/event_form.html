@@ -1,0 +1,22 @@
+{% extends "panel/base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<form class="card" method="post" enctype="multipart/form-data" novalidate>
+  {% csrf_token %}
+  <h1 class="card__title">{{ title }}</h1>
+  {% include "panel/field.html" with field=form.name %}
+  {% include "panel/field.html" with field=form.description %}
+  <div class="grid">
+    {% include "panel/field.html" with field=form.capacity %}
+    {% include "panel/field.html" with field=form.price %}
+    {% include "panel/field.html" with field=form.start_date %}
+    {% include "panel/field.html" with field=form.end_date %}
+  </div>
+  {% if event and event.thumb %}<img class="card__thumb" src="{{ event.thumb.url }}" alt="">{% endif %}
+  {% include "panel/field.html" with field=form.img %}
+  <div class="card__actions">
+    <button class="btn" type="submit">Сохранить</button>
+    <a class="btn btn_ghost" href="{% url 'panel:events' %}">Отмена</a>
+  </div>
+</form>
+{% endblock %}

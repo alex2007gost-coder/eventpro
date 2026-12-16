@@ -1,0 +1,31 @@
+{% load static %}<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}EventPro{% endblock %} — админ-панель</title>
+  <link rel="stylesheet" href="{% static 'panel/style.css' %}">
+</head>
+<body class="panel">
+  {% if user.is_authenticated and user.is_staff %}
+  <header class="panel-header">
+    <a class="panel-header__logo" href="{% url 'panel:events' %}">EventPro</a>
+    <nav class="panel-header__nav">
+      <a class="panel-header__link{% if request.resolver_match.url_name in 'events event_create event_edit talks talk_create talk_edit' %} panel-header__link_active{% endif %}" href="{% url 'panel:events' %}">Мероприятия</a>
+      <a class="panel-header__link{% if request.resolver_match.url_name == 'participants' %} panel-header__link_active{% endif %}" href="{% url 'panel:participants' %}">Участники</a>
+    </nav>
+    <form class="panel-header__logout" method="post" action="{% url 'panel:logout' %}">
+      {% csrf_token %}
+      <span>{{ user.email }}</span>
+      <button class="btn btn_ghost" type="submit">Выйти</button>
+    </form>
+  </header>
+  {% endif %}
+  <main class="panel-main">
+    {% for message in messages %}
+    <div class="alert alert_{{ message.tags }}">{{ message }}</div>
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

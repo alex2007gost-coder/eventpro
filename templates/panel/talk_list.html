@@ -1,0 +1,41 @@
+{% extends "panel/base.html" %}
+{% block title %}Доклады{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <a class="back" href="{% url 'panel:events' %}">← Мероприятия</a>
+    <h1 class="page-head__title">Доклады: {{ event.name }}</h1>
+    <p class="muted">{{ talks|length }} из 10</p>
+  </div>
+  {% if can_add %}<a class="btn" href="{% url 'panel:talk_create' event.pk %}">Добавить доклад</a>{% endif %}
+</div>
+{% if talks %}
+<table class="table">
+  <thead>
+    <tr><th>Время</th><th>Тема</th><th>Спикер</th><th>Длительность</th><th></th></tr>
+  </thead>
+  <tbody>
+    {% for talk in talks %}
+    <tr>
+      <td>{{ talk.start_time|time:"H:i" }}</td>
+      <td><strong>{{ talk.title }}</strong></td>
+      <td>{{ talk.speaker|linebreaksbr }}</td>
+      <td>{{ talk.duration }} ч</td>
+      <td class="table__actions">
+        <a class="btn btn_ghost" href="{% url 'panel:talk_edit' talk.pk %}">Изменить</a>
+        {% if can_delete %}
+        <form method="post" action="{% url 'panel:talk_delete' talk.pk %}">
+          {% csrf_token %}
+          <button class="btn btn_danger" type="submit">Удалить</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% if not can_delete %}<p class="muted">Удалять доклады нельзя: на мероприятие уже проданы билеты.</p>{% endif %}
+{% else %}
+<p class="empty">Докладов пока нет.</p>
+{% endif %}
+{% endblock %}

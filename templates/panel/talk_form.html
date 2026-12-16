@@ -1,0 +1,19 @@
+{% extends "panel/base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<form class="card" method="post" novalidate>
+  {% csrf_token %}
+  <a class="back" href="{% url 'panel:talks' event.pk %}">← {{ event.name }}</a>
+  <h1 class="card__title">{{ title }}</h1>
+  {% include "panel/field.html" with field=form.title %}
+  {% include "panel/field.html" with field=form.speaker %}
+  <div class="grid">
+    {% include "panel/field.html" with field=form.start_time %}
+    {% include "panel/field.html" with field=form.duration %}
+  </div>
+  <div class="card__actions">
+    <button class="btn" type="submit">Сохранить</button>
+    <a class="btn btn_ghost" href="{% url 'panel:talks' event.pk %}">Отмена</a>
+  </div>
+</form>
+{% endblock %}

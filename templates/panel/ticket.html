@@ -1,0 +1,27 @@
+{% load static %}<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Билет {{ order.ticket_number }}</title>
+  <link rel="stylesheet" href="{% static 'panel/style.css' %}">
+</head>
+<body class="ticket-page">
+  <article class="ticket">
+    <header class="ticket__head">
+      <span class="ticket__brand">EventPro</span>
+      <span class="ticket__label">Входной билет</span>
+    </header>
+    <h1 class="ticket__event">{{ order.event.name }}</h1>
+    <p class="ticket__dates">{{ order.event.start_date|date:"d-m-Y" }} — {{ order.event.end_date|date:"d-m-Y" }}</p>
+    <dl class="ticket__data">
+      <dt>Участник</dt><dd>{{ order.participant.name|default:order.participant.email }}</dd>
+      <dt>Email</dt><dd>{{ order.participant.email }}</dd>
+      <dt>Дата покупки</dt><dd>{{ order.created_at|date:"d-m-Y H:i" }}</dd>
+      <dt>Цена</dt><dd>{{ order.event.price|stringformat:".2f" }} ₽</dd>
+    </dl>
+    <img class="ticket__barcode" src="data:image/png;base64,{{ barcode }}" alt="Штрихкод {{ order.ticket_number }}">
+    <p class="ticket__number">{{ order.ticket_number }}</p>
+  </article>
+  <button class="btn ticket-page__print" type="button" onclick="window.print()">Распечатать</button>
+</body>
+</html>

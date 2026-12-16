@@ -1,0 +1,37 @@
+{% extends "panel/base.html" %}
+{% block title %}Участники{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1 class="page-head__title">Участники</h1>
+  <form class="filter" method="get">
+    <select class="filter__select" name="event" onchange="this.form.submit()">
+      <option value="">Все мероприятия</option>
+      {% for event in events %}
+      <option value="{{ event.pk }}"{% if current == event.pk|stringformat:"d" %} selected{% endif %}>{{ event.name }}</option>
+      {% endfor %}
+    </select>
+    <noscript><button class="btn btn_ghost" type="submit">Показать</button></noscript>
+  </form>
+</div>
+{% if orders %}
+<table class="table">
+  <thead>
+    <tr><th>Email</th><th>Имя</th><th>Мероприятие</th><th>Дата покупки</th><th>Статус оплаты</th><th></th></tr>
+  </thead>
+  <tbody>
+    {% for order in orders %}
+    <tr>
+      <td>{{ order.participant.email }}</td>
+      <td>{{ order.participant.name|default:"—" }}</td>
+      <td>{{ order.event.name }}</td>
+      <td>{{ order.created_at|date:"d-m-Y H:i" }}</td>
+      <td><span class="status status_{{ order.status }}">{{ order.get_status_display }}</span></td>
+      <td class="table__actions">{% if order.status == "paid" %}<a class="btn btn_ghost" href="{% url 'panel:ticket' order.pk %}" target="_blank">Печать билета</a>{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="empty">Участников пока нет.</p>
+{% endif %}
+{% endblock %}

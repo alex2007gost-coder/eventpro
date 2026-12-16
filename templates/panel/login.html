@@ -1,0 +1,11 @@
+{% extends "panel/base.html" %}
+{% block title %}Вход{% endblock %}
+{% block content %}
+<form class="card card_narrow" method="post" novalidate>
+  {% csrf_token %}
+  <h1 class="card__title">Вход в админ-панель</h1>
+  {% include "panel/field.html" with field=form.email %}
+  {% include "panel/field.html" with field=form.password %}
+  <button class="btn btn_full" type="submit">Войти</button>
+</form>
+{% endblock %}
