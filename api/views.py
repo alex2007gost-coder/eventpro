@@ -6,17 +6,22 @@ from datetime import datetime
 from django.contrib.auth.hashers import check_password, make_password
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
-from django.http import JsonResponse
-from django.shortcuts import get_object_or_404
+from django.db import transaction
+from django.http import HttpResponse, JsonResponse
+from django.shortcuts import get_object_or_404, render
+from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from events.models import Event, Participant
+from events.models import Event, Order, Participant
+from events.services import check_ticket, create_payment, make_ticket_number
 
-from .utils import event_json, invalid, read_json, token_required
+from .utils import event_json, forbidden, invalid, read_json, token_required
 
 PER_PAGE = 5
 PASSWORD_SPECIALS = "_#!%"
+CARD_SUCCESS = "8888000000001111"
+CARD_FAILED = "8888000000002222"
 
 
 @csrf_exempt
@@ -133,3 +138,92 @@ def event_talks(request, event_id):
             ]
         }
     )
+
+
+@csrf_exempt
+@require_POST
+@token_required
+def event_buy(request, event_id):
+    with transaction.atomic():
+        event = get_object_or_404(Event.objects.select_for_update(), pk=event_id)
+        today = timezone.localdate()
+        if event.start_date <= today:
+            return invalid({"event": ["The event has already started or finished."]})
+        if event.sold_count() >= event.capacity:
+            return invalid({"event": ["There are no free seats."]})
+        order = Order(participant=request.participant, event=event)
+        order.payment_id, pay_url = create_payment(order, request)
+        order.save()
+    return JsonResponse({"pay_url": pay_url})
+
+
+def apply_payment(payment_id, status):
+    order = Order.objects.select_related("event", "participant").filter(payment_id=payment_id).first()
+    if order is None or order.status not in (Order.PENDING, Order.FAILED):
+        return order
+    if status == "success":
+        order.status = Order.PAID
+        order.ticket_number = make_ticket_number(order)
+    else:
+        order.status = Order.FAILED
+    order.save()
+    return order
+
+
+@csrf_exempt
+@require_POST
+def payment_webhook(request):
+    data = read_json(request)
+    status = data.get("status")
+    if data.get("order_id") and status in ("success", "failed"):
+        apply_payment(str(data["order_id"]), status)
+    return HttpResponse(status=204)
+
+
+@csrf_exempt
+@require_http_methods(["GET", "POST"])
+def pay_page(request, payment_id):
+    order = get_object_or_404(Order.objects.select_related("event"), payment_id=payment_id)
+    context = {"order": order}
+    if request.method == "POST" and order.status in (Order.PENDING, Order.FAILED):
+        card = re.sub(r"\D", "", request.POST.get("card", ""))
+        if card == CARD_SUCCESS:
+            order = apply_payment(payment_id, "success")
+        elif card == CARD_FAILED:
+            order = apply_payment(payment_id, "failed")
+        else:
+            context["error"] = "Неверный номер карты"
+        context["order"] = order
+    return render(request, "api/pay.html", context)
+
+
+@require_GET
+@token_required
+def my_tickets(request):
+    orders = request.participant.orders.select_related("event").exclude(status=Order.CANCELLED)
+    return JsonResponse({"data": [event_json(order.event, request, item_id=order.id) for order in orders]})
+
+
+@require_GET
+@token_required
+def order_cancel(request, order_id):
+    order = request.participant.orders.filter(pk=order_id).first()
+    if order is None:
+        return forbidden()
+    if order.status not in (Order.PENDING, Order.FAILED):
+        return JsonResponse({"status": "was payed"}, status=418)
+    order.status = Order.CANCELLED
+    order.save(update_fields=["status"])
+    return JsonResponse({"status": "success"})
+
+
+@csrf_exempt
+@require_POST
+def ticket_check(request):
+    data = read_json(request)
+    number = str(data.get("ticket_number") or "").strip()
+    if not number:
+        return invalid({"ticket_number": ["The ticket number field is required."]})
+    exists = Order.objects.filter(ticket_number=number, status=Order.PAID).exists()
+    valid = exists and check_ticket(number)
+    return JsonResponse({"status": "success" if valid else "failed"})

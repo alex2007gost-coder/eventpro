@@ -1,0 +1,32 @@
+{% load static %}<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Оплата билета</title>
+  <link rel="stylesheet" href="{% static 'panel/style.css' %}">
+</head>
+<body class="panel">
+  <main class="panel-main">
+    <div class="card card_narrow">
+      <h1 class="card__title">Оплата билета</h1>
+      <p><strong>{{ order.event.name }}</strong><br>{{ order.event.price|stringformat:".2f" }} ₽</p>
+      {% if order.status == "paid" %}
+      <div class="alert alert_success">Оплата прошла. Билет: {{ order.ticket_number }}</div>
+      {% elif order.status == "cancelled" %}
+      <div class="alert alert_error">Заказ отменён</div>
+      {% else %}
+      {% if order.status == "failed" %}<div class="alert alert_error">Оплата не прошла. Попробуйте другую карту.</div>{% endif %}
+      <form method="post">
+        <div class="field{% if error %} field_error{% endif %}">
+          <label class="field__label" for="card">Номер карты</label>
+          <input id="card" name="card" inputmode="numeric" placeholder="0000 0000 0000 0000" required>
+          {% if error %}<p class="field__error">{{ error }}</p>{% endif %}
+        </div>
+        <button class="btn btn_full" type="submit">Оплатить</button>
+      </form>
+      {% endif %}
+    </div>
+  </main>
+</body>
+</html>
